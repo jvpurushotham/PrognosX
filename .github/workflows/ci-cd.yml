@@ -1,0 +1,98 @@
+# PrognosX — CI/CD (Phase 14)
+# test -> lint -> docker build + smoke test -> publish image (main only) -> optional deploy hook
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies (CPU-only PyTorch first, to keep the install small)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: "Lint (blocking - syntax errors and undefined names)"
+        run: flake8 src tests --count --select=E9,F63,F7,F82 --show-source --statistics
+      - name: Lint (advisory)
+        run: flake8 src tests --count --exit-zero --max-line-length=140 --statistics
+      - name: Run tests
+        run: pytest -q --cov=src --cov-report=term-missing
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t prognosx-api:ci .
+      - name: "Smoke test /health (no models mounted - must still answer)"
+        run: |
+          docker run -d --name prognosx -p 8000:8000 prognosx-api:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8000/health && break || sleep 3
+          done
+          curl -fsS http://localhost:8000/health | grep '"status":"ok"'
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs prognosx
+
+  publish:
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image name (GHCR requires lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-api" >> "$GITHUB_ENV"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    # Runs only when you add a DEPLOY_WEBHOOK_URL repository secret
+    # (e.g. a Render / Railway / your-server deploy hook). Otherwise skipped.
+    steps:
+      - name: Trigger deployment
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_WEBHOOK_URL" ]; then
+            echo "DEPLOY_WEBHOOK_URL not set - skipping deploy."
+          else
+            curl -fsS -X POST "$DEPLOY_WEBHOOK_URL"
+          fi

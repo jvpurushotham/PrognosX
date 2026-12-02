@@ -1,0 +1,16 @@
+# PrognosX — docker-compose.yml (Phase 13)
+#   docker compose up --build        # API on http://localhost:8000/docs
+# Train first on the host (python -m src.pipelines.training-pipeline --variant FD001)
+# so ./models contains the artifacts this service loads.
+services:
+  api:
+    build: .
+    image: prognosx-api:latest
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      PROGNOSX_VARIANTS: "${PROGNOSX_VARIANTS:-FD001}"
+      PROGNOSX_VARIANT: "${PROGNOSX_VARIANT:-FD001}"
+    volumes:
+      - ./models:/app/models:ro
+    restart: unless-stopped

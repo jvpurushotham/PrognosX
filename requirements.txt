@@ -1,0 +1,64 @@
+# ==========================================================
+# PrognosX — requirements.txt  (full development environment, Phases 1-17)
+# Docker/production uses the leaner requirements-api.txt instead.
+#
+# Python 3.12 is recommended: current scikit-survival needs >=3.11 and
+# current SHAP needs >=3.12.
+# ==========================================================
+
+# --- Core data processing ---
+pandas>=2.2.0
+numpy>=1.26.0
+scipy>=1.12.0
+pyarrow>=15.0.0   # required by pandas for .parquet read/write (ingestion.py)
+
+# --- Visualization (EDA / sensor analysis) ---
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# --- Notebooks ---
+jupyter>=1.0.0
+ipykernel>=6.29.0
+nbformat>=5.10.0
+
+# --- Config / env ---
+PyYAML>=6.0.1
+python-dotenv>=1.0.1
+
+# --- Logging / utils ---
+rich>=13.7.0
+
+# --- Machine Learning (Phase 6 — Baseline Models) ---
+scikit-learn>=1.4.0
+xgboost>=2.0.3
+lightgbm>=4.3.0
+joblib>=1.3.2
+
+# --- Deep Learning (Phase 7 — Advanced RUL Models) ---
+torch>=2.2.0
+
+# --- Failure-risk metrics / survival analysis (Phases 8-9) ---
+# (scikit-survival pins a narrow scikit-learn range; pip resolves it for you.)
+lifelines>=0.29.0          # Cox Proportional Hazards
+scikit-survival>=0.23.0    # Random Survival Forest, C-index, Brier score
+
+# --- Explainability (Phase 10) ---
+shap>=0.46.0
+
+# --- API (Phase 12) ---
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.6.0
+httpx>=0.27.0             # FastAPI TestClient (older Starlette versions)
+httpx2>=2.0.0            # FastAPI TestClient (newer Starlette versions)
+
+# --- Progress bars for training loops ---
+tqdm>=4.66.0
+
+# --- Testing ---
+pytest>=8.0.0
+pytest-cov>=4.1.0
+
+# --- Code quality ---
+black>=24.1.0
+flake8>=7.0.0

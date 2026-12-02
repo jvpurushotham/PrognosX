@@ -1,0 +1,87 @@
+# ==========================================================
+# PrognosX — .gitignore
+# ==========================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+pip-wheel-metadata/
+
+# --- Test / lint / type-check caches ---
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- Data (the NASA files and derived data are never committed) ---
+data/raw/CMAPSS/*
+!data/raw/CMAPSS/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/external/*
+!data/external/.gitkeep
+
+# --- Trained models and generated model metadata ---
+# (rebuild with: python -m src.pipelines.training-pipeline --variant FD001)
+models/**/*.pkl
+models/**/*.joblib
+models/**/*.pt
+models/**/*.pth
+models/**/*.h5
+models/*.json
+!models/**/.gitkeep
+
+# --- Logs ---
+logs/*.log
+*.log
+!logs/.gitkeep
+
+# --- Reports (generated artifacts; remove these lines to commit your results) ---
+reports/figures/*
+!reports/figures/.gitkeep
+reports/metrics/*
+!reports/metrics/.gitkeep
+reports/experiments/*
+!reports/experiments/.gitkeep
+
+# --- Experiment trackers / scratch ---
+mlruns/
+wandb/
+lightning_logs/
+tmp/
+scratch/
+
+# --- Env / secrets (the template .env.example IS committed) ---
+.env
+.env.*
+!.env.example
+
+# --- Docker ---
+docker-compose.override.yml
+
+# --- Markdown: only README.md is tracked; every other .md stays local ---
+# (PHASE_PROGRESS.md, SETUP*.md, MAC_RUN_GUIDE.md, VSCODE_GITHUB_GUIDE.md, ...)
+*.md
+!README.md
+
+# --- OS / IDE ---
+.DS_Store
+.vscode/
+.idea/
+*.swp
+Thumbs.db
